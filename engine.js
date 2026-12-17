@@ -6,6 +6,7 @@ export const rooms = {
   airlock: {title:"Service Airlock", art:"airlock", alt:"A service rover and a relay in the Martian dust", exits:{}, detail:"You suit up and wait for the pressure to equalize. The surface lights disappear in the storm. Through the static, you hear a voice."}
 };
 const items = {"FLASHLIGHT":"Flashlight","BATTERY":"Charged battery","SCANNER":"Cable scanner","WRENCH":"Valve wrench"};
+const itemAliases = Object.fromEntries(Object.entries(items).map(([key, label]) => [label.toUpperCase(), key]));
 const pickups = {control:"FLASHLIGHT", clinic:"BATTERY", depot:"SCANNER WRENCH"};
 const descriptions = {
   "control:RADIO":"The mine’s relay is silent. The clinic is calling on the internal line.",
@@ -25,7 +26,9 @@ export function run(state, raw) {
   if(command==="HELP")return "LOOK • GO NORTH / SOUTH / EAST / WEST • EXAMINE [object] • TAKE [object] • USE [object] • INVENTORY.";
   if(command==="INVENTORY")return state.inventory.size ? [...state.inventory].map(x=>items[x]).join(", ")+".":"You’re carrying nothing.";
   if(/^(NORTH|SOUTH|EAST|WEST)$/.test(command))command="GO "+command;
-  const [verb,...rest]=command.split(" "), obj=rest.join(" ");
+  const [verb,...rest]=command.split(" ");
+  const target=rest.join(" ");
+  const obj=["TAKE","USE","EXAMINE"].includes(verb) ? (itemAliases[target]??target) : target;
   if(verb==="GO"){
     const next=rooms[state.room].exits[obj];
     if(!next)return "There’s no exit in that direction.";
@@ -39,6 +42,7 @@ export function run(state, raw) {
   }
   if(verb==="EXAMINE")return descriptions[state.room+":"+obj]??"You don’t see that here.";
   if(verb==="TAKE"){
+    if(!obj)return "What do you want to take?";
     if(state.inventory.has(obj))return "You already have it.";
     if(!(pickups[state.room]??"").split(" ").includes(obj)||(obj==="BATTERY"&&state.powered))return "You can’t take that here.";
     state.inventory.add(obj);
